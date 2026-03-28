@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль пользователя - Bookshelf</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <style>
+        .profile-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .profile-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .profile-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 1.5rem;
+            color: white;
+            position: relative;
+        }
+
+        .profile-header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        .profile-avatar {
+            position: absolute;
+            top: 1.5rem;
+            left: 1.5rem;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px solid white;
+            overflow: hidden;
+            background: #f5f5f5;
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-username {
+            margin-left: 100px;
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            padding: 1.5rem;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 0.3rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+
+        .reading-lists {
+            margin-bottom: 2rem;
+        }
+
+        .reading-lists h2 {
+            color: #1a1a2e;
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+        }
+
+        .list-container {
+            margin-bottom: 1rem;
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .list-header:hover {
+            background: #f9f9f9;
+            border-color: #ddd;
+        }
+
+        .list-header.active {
+            background: #f0f7ff;
+            border-color: #4cc9f0;
+        }
+
+        .list-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1a1a2e;
+        }
+
+        .list-count {
+            background: #4361ee;
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+
+        .list-toggle i {
+            transition: transform 0.3s;
+        }
+
+        .list-header.active .list-toggle i {
+            transform: rotate(180deg);
+        }
+
+        .list-content {
+            background: white;
+            border-radius: 0 0 8px 8px;
+            padding: 1rem 1.5rem;
+            margin-top: -5px;
+            border: 1px solid #eee;
+            border-top: none;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .list-content.active {
+            display: block;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .book-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid #f5f5f5;
+            transition: background 0.2s;
+        }
+
+        .heal {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 0;
+        }
+
+        .book-item:hover {
+            background: #f9f9f9;
+        }
+
+        .book-item:last-child {
+            border-bottom: none;
+        }
+
+        .book-info h4 {
+            margin: 0 0 0.2rem 0;
+            font-size: 1rem;
+            color: #1a1a2e;
+        }
+
+        .book-info p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .book-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .status-select {
+            padding: 0.4rem 0.6rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            min-width: 140px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .status-select:focus {
+            outline: none;
+            border-color: #4361ee;
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .profile-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .profile-username {
+                margin-left: 0;
+                margin-top: 90px;
+            }
+
+            .profile-avatar {
+                position: static;
+                margin: 0 auto 1rem;
+                display: block;
+            }
+
+            .book-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.8rem;
+            }
+
+            .book-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="main-content">
+    <div class="profile-container">
+        <div class="profile-card">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <img th:src="${user.avatar}" alt="Аватар"
+                         onerror="this.src='/images/default-avatar.jpg'">
+                </div>
+                <div class="profile-username">
+                    <h1 th:text="${user.username}">Пользователь</h1>
+                </div>
+            </div>
+
+            <div class="profile-stats">
+                <div class="stat-item">
+                    <div class="stat-label">Дата регистрации</div>
+                    <div class="stat-value" th:text="${user.registrationDate}">01.01.2024</div>
+                </div>
+<!--                <div class="stat-item">-->
+<!--                    <div class="stat-label">Прочитано книг</div>-->
+<!--                    <div class="stat-value" th:text="${user.booksRead}">0</div>-->
+<!--                </div>-->
+<!--                <div class="stat-item">-->
+<!--                    <div class="stat-label">Подписчики</div>-->
+<!--                    <div class="stat-value" th:text="${user.followers}">0</div>-->
+<!--                </div>-->
+                <div class="stat-item">
+                    <div class="stat-label">Рецензии</div>
+                    <div class="stat-value" th:text="${user.reviewsCount}">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="reading-lists">
+            <div class="heal">
+                <h2>Мои списки книг</h2>
+                <button id="addListBtn" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Добавить список
+                </button>
+            </div>
+
+            <div class="list-container" th:each="list : ${readingLists}">
+<!--                <div class="list-header" th:classappend="${list.expanded} ? 'active' : ''"-->
+<!--                     onclick="toggleList(this)">-->
+<!--                    <div class="list-title">-->
+<!--                        <span th:text="${list.name}">Список</span>-->
+<!--                        <span class="list-count" th:text="'(' + ${list.count} + ')'">(0)</span>-->
+<!--                    </div>-->
+<!--                    <div class="list-toggle">-->
+<!--                        <i class="fas fa-chevron-down"></i>-->
+<!--                    </div>-->
+<!--                </div>-->
+
+                <div class="list-header" th:classappend="${list.expanded} ? 'active' : ''"
+                     onclick="toggleList(this)">
+
+                    <div class="list-title">
+                        <span th:text="${list.name}">Список</span>
+                        <span class="list-count" th:text="'(' + ${list.count} + ')'">(0)</span>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:10px">
+
+                        <button class="list-action-btn"
+                                th:attr="onclick=|renameList(event, ${list.id}, '${list.name}')|">
+                            <i class="fas fa-pen"></i>
+                        </button>
+
+                        <button class="list-action-btn delete"
+                                th:attr="onclick=|deleteList(event, ${list.id})|">
+                            <i class="fas fa-trash"></i>
+                        </button>
+
+                        <div class="list-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="list-content" th:classappend="${list.expanded} ? 'active' : ''">
+                    <div class="book-item" th:each="book : ${list.books}">
+                        <div class="book-info">
+                            <h4 th:text="${book.title}">Название книги</h4>
+                            <p th:text="${book.author}">Автор</p>
+                        </div>
+
+                        <div class="book-status" sec:authorize="isAuthenticated()">
+                            <!--                    <select class="status-select" onchange="'updateReadingStatus(this, ' + ${book.id} + ')')">-->
+                            <select class="status-select"
+                                    th:attr="onchange=|updateReadingStatus(this, ${book.id})|">
+
+                                <option value="-1">Не в списке</option>
+
+                                <option th:each="list : ${readingLists}"
+                                        th:value="${list.id}"
+                                        th:text="${list.name}"
+                                        th:selected="${list.id == book.currentList}">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="book-actions">
+<!--                            <span>Отметить как:</span>-->
+<!--                            <select class="status-select" onchange="updateBookStatus(this)">-->
+<!--                                <option value="">Выберите список...</option>-->
+<!--                                <option value="PLANNED">В планах</option>-->
+<!--                                <option value="READING">Читаю</option>-->
+<!--                                <option value="FINISHED">Прочитано</option>-->
+<!--                                <option value="DROPPED">Брошено</option>-->
+<!--                            </select>-->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<div th:replace="fragments/header :: footer"></div>
+<script>
+    function toggleList(header) {
+        const content = header.nextElementSibling;
+        header.classList.toggle('active');
+        content.classList.toggle('active');
+
+        const icon = header.querySelector('.list-toggle i');
+        if (header.classList.contains('active')) {
+            icon.className = 'fas fa-chevron-up';
+        } else {
+            icon.className = 'fas fa-chevron-down';
+        }
+    }
+
+    function updateBookStatus(select) {
+        const status = select.value;
+        if (status) {
+            const bookItem = select.closest('.book-item');
+            const bookTitle = bookItem.querySelector('.book-info h4').textContent;
+
+            alert(`Книга "${bookTitle}" перемещена в другой список!`);
+
+            select.value = '';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.list-header.active .list-toggle i').forEach(icon => {
+            icon.className = 'fas fa-chevron-up';
+        });
+    });
+</script>
+<script>
+</script>
+<script th:src="@{/js/main.js}"></script>
+<script th:src="@{/js/profile.js}"></script>
+
+</body>
+</html>
+

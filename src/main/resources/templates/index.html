@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookshelf - Каталог книг</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="main-content">
+    <div class="container">
+        <div class="page-header">
+            <h1>Каталог книг</h1>
+            <div class="book-actions">
+                <form th:action="@{/}" method="get" class="search-bar">
+                    <input type="text"
+                           name="search"
+                           th:value="${searchQuery}"
+                           placeholder="Поиск по названию или автору..."
+                           class="book-search-input">
+                    <button type="submit" class="search-icon-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+                <a th:href="@{/book/add}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Добавить книгу
+                </a>
+            </div>
+        </div>
+
+        <div class="books-grid" th:if="${not #lists.isEmpty(books)}">
+            <div class="book-card" th:each="book : ${books}">
+                <a th:href="@{/book/{id}(id=${book.id})}" class="book-card-link">
+                    <div class="book-cover">
+                        <img th:if="${book.coverImage}"
+                             th:src="${book.coverImage}"
+                             alt="Обложка книги"
+                             class="cover-image">
+                        <div th:unless="${book.coverImage}" class="cover-placeholder">
+                            <i class="fas fa-book"></i>
+                        </div>
+                    </div>
+                    <div class="book-info">
+                        <h3 class="book-title" th:text="${book.title}"></h3>
+                        <p class="book-author" th:text="${book.author}"></p>
+                        <div class="book-rating">
+                                <span class="stars">
+                                    <i class="fas fa-star" th:each="i : ${#numbers.sequence(1, 5)}"
+                                       th:class="${i <= book.averageRating ? 'star-filled' : 'star-empty'}"></i>
+                                </span>
+                            <span class="rating-text">
+                                    <span th:text="${#numbers.formatDecimal(book.averageRating, 1, 1)}">0.0</span>
+                                    (<span th:text="${book.reviewCount}">0</span>)
+                                </span>
+                        </div>
+                    </div>
+                </a>
+                <div class="book-status" sec:authorize="isAuthenticated()">
+<!--                    <select class="status-select" onchange="'updateReadingStatus(this, ' + ${book.id} + ')')">-->
+                    <select class="status-select"
+                            th:attr="onchange=|updateReadingStatus(this, ${book.id})|">
+
+                    <option value="-1">Добавить в список...</option>
+
+                        <option th:each="list : ${readingLists}"
+                                th:value="${list.id}"
+                                th:text="${list.name}"
+                                th:selected="${list.id == book.currentList}">>
+                        </option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(books)}">
+            <i class="fas fa-book-open empty-icon"></i>
+            <h2>Пока здесь нет книг</h2>
+            <p>Будьте первым, кто добавит книгу в каталог!</p>
+            <a th:href="@{/book/add}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Добавить первую книгу
+            </a>
+        </div>
+    </div>
+</main>
+
+<div th:replace="fragments/header :: footer"></div>
+
+<script th:src="@{/js/main.js}"></script>
+
+</body>
+</html>

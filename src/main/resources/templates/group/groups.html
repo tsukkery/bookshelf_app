@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои группы — Bookshelf</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ---------- общие стили, перекликающиеся с дизайном страницы книги ---------- */
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: #f4f6fc;
+            color: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .group-name {
+            user-select: none;
+        }
+
+        .group-name-big:hover {
+            cursor: pointer;
+            opacity: 0.8;
+        }
+
+        .main-content {
+            flex: 1;
+            max-width: 1400px;
+            width: 100%;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            box-sizing: border-box;
+        }
+
+        /* ----- макет: вертикальные плашки групп + контент справа ----- */
+        .groups-layout {
+            display: flex;
+            gap: 2.5rem;
+            align-items: flex-start;
+        }
+
+        /* левая панель – список групп */
+        .groups-sidebar {
+            width: 260px;
+            flex-shrink: 0;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        /* плашка группы / кнопка "+" */
+        .group-card {
+            background: white;
+            border-radius: 18px;
+            padding: 0.9rem 1.2rem;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.03);
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            transition: all 0.2s ease;
+            border: 1.5px solid transparent;
+            cursor: pointer;
+            font-weight: 500;
+            color: #16213e;
+            backdrop-filter: blur(2px);
+            border-left: 6px solid #4361ee; /* цвет-заглушка, будет переопределяться инлайном */
+        }
+
+        .group-card i {
+            font-size: 1.2rem;
+            color: #4361ee;
+            width: 24px;
+            text-align: center;
+        }
+
+        .group-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 26px rgba(67, 97, 238, 0.12);
+            border-color: #cdd7ff;
+        }
+
+        .group-card.active-group {
+            border: 2px solid #4361ee;
+            background: linear-gradient(95deg, #ffffff, #f0f4ff);
+            box-shadow: 0 8px 18px rgba(67, 97, 238, 0.18);
+        }
+
+        /* кнопка "Создать группу" — самая верхняя плашка */
+        .create-group-btn {
+            background: linear-gradient(145deg, #eef2ff, #ffffff);
+            border-left: 6px solid #4cc9f0;
+            font-weight: 600;
+            color: #0b3b5c;
+            margin-bottom: 0.25rem;
+        }
+
+        .create-group-btn i {
+            color: #4cc9f0;
+            font-size: 1.4rem;
+        }
+
+        /* контекстное меню (правый клик) — кастомное, ограниченная палитра */
+        .color-picker-context {
+            position: fixed;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+            padding: 0.9rem 1.2rem;
+            display: none;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.7rem;
+            z-index: 9999;
+            border: 1px solid #e9eef4;
+        }
+
+        .color-option {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: 0.1s ease;
+        }
+
+        .color-option:hover {
+            transform: scale(1.18);
+            border-color: #1a1a2e;
+        }
+
+        .rename-input {
+            font-size: 1rem;
+            font-weight: 500;
+            border: 1px solid #cdd7ff;
+            border-radius: 8px;
+            padding: 2px 6px;
+            width: 100%;
+            outline: none;
+        }
+
+        /* правая область — информация о группе / пустое состояние */
+        .group-info-area {
+            flex: 1;
+            background: white;
+            border-radius: 32px;
+            padding: 2rem 2rem 2rem 2.2rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.03);
+            min-height: 550px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(2px);
+        }
+
+        /* пустое состояние (нет групп / ничего не выбрано) */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 400px;
+            text-align: center;
+            color: #5f6b7a;
+            background: #fbfdff;
+            border-radius: 28px;
+            padding: 2rem;
+        }
+
+        .empty-state i {
+            font-size: 4.2rem;
+            color: #cbd5e1;
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-state h2 {
+            font-weight: 500;
+            font-size: 1.9rem;
+            color: #1e293b;
+            margin-bottom: 0.6rem;
+        }
+
+        .empty-state p {
+            font-size: 1.15rem;
+            max-width: 400px;
+            color: #475569;
+        }
+
+        /* шапка информации о группе (аватар, название, участники) */
+        .group-profile-header {
+            display: flex;
+            align-items: center;
+            gap: 1.8rem;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+        }
+
+        .group-avatar {
+            width: 85px;
+            height: 85px;
+            background: linear-gradient(145deg, #4361ee, #4cc9f0);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2.8rem;
+            box-shadow: 0 15px 25px rgba(67, 97, 238, 0.25);
+        }
+
+        .group-title-detail {
+            flex: 1;
+        }
+
+        .group-name-big {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin: 0 0 0.2rem 0;
+            color: #0f172a;
+            line-height: 1.1;
+        }
+
+        .member-count {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.1rem;
+            color: #4b556b;
+            background: #f1f4fe;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            width: fit-content;
+        }
+
+        .member-count i {
+            color: #4361ee;
+        }
+
+        /* горизонтальный список книг (карусель-плитки) */
+        .group-books-section {
+            margin: 2.2rem 0 2.5rem 0;
+        }
+
+        .section-label {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .book-strip {
+            display: flex;
+            gap: 1.4rem;
+            overflow-x: auto;
+            padding-bottom: 0.8rem;
+            scrollbar-width: thin;
+        }
+
+        .book-mini-card {
+            background: white;
+            border-radius: 16px;
+            padding: 0.8rem 0.8rem 0.4rem 0.8rem;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.02);
+            border: 1px solid #edf2f7;
+            min-width: 130px;
+            width: 130px;
+            text-align: center;
+        }
+
+        .book-mini-cover {
+            width: 100%;
+            height: 150px;
+            background: linear-gradient(135deg, #b8c6ff 0%, #d5e3ff 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #2c3e6d;
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .book-mini-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #1e293b;
+        }
+
+        /* чат — заглушка в стиле мессенджера */
+        .chat-container {
+            margin-top: 1.8rem;
+            background: #fafcff;
+            border-radius: 24px;
+            padding: 1.8rem;
+            border: 1px solid #eef2f6;
+        }
+
+        .chat-messages {
+            min-height: 180px;
+            max-height: 250px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .message-item {
+            display: flex;
+            gap: 0.9rem;
+            align-items: flex-start;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            background: #d9e2ef;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #334e68;
+            font-weight: bold;
+        }
+
+        .message-bubble {
+            background: white;
+            padding: 0.8rem 1.2rem;
+            border-radius: 18px 18px 18px 5px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.02);
+            max-width: 70%;
+            border: 1px solid #e6ecf3;
+        }
+
+        .message-author {
+            font-weight: 700;
+            color: #0f172a;
+            font-size: 0.85rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .message-text {
+            color: #334155;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+            background: white;
+            border-radius: 50px;
+            padding: 0.3rem 0.3rem 0.3rem 1.2rem;
+            border: 1px solid #e0e7ef;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: none;
+            padding: 0.8rem 0;
+            font-size: 0.98rem;
+            background: transparent;
+        }
+
+        .chat-input:focus {
+            outline: none;
+        }
+
+        .send-btn {
+            background: #4361ee;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #3046c0;
+            transform: scale(0.96);
+        }
+
+        .divider {
+            border: none;
+            border-top: 2px solid #ecf1f7;
+            margin: 1rem 0;
+        }
+
+        /* заглушка «выберите группу» */
+        .no-selection {
+            color: #5f6c84;
+        }
+
+        .fa-regular, .fas, .far {
+            pointer-events: none;
+        }
+
+        /* адаптация */
+        @media (max-width: 900px) {
+            .groups-layout {
+                flex-direction: column;
+            }
+
+            .groups-sidebar {
+                width: 100%;
+            }
+        }
+
+        .invite-btn {
+            background: linear-gradient(45deg, #4cc9f0, #4361ee);
+            border: none;
+            color: white;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 600;
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .invite-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(67, 97, 238, 0.25);
+        }
+
+        .invite-btn i {
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+<!-- Header (заглушка, как в примере) -->
+<div th:replace="fragments/header :: header">
+    <header style="background: white; box-shadow: 0 6px 18px rgba(0,0,0,0.03); padding: 0.8rem 2rem; display: flex; align-items: center; gap: 2rem;">
+        <div style="font-size: 1.8rem; font-weight: 700; background: linear-gradient(145deg, #4361ee, #4cc9f0); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            Bookshelf
+        </div>
+        <nav style="display: flex; gap: 1.8rem;">
+            <a href="#" style="color: #1a1a2e; text-decoration: none; font-weight: 500;">Книги</a>
+            <a href="#"
+               style="color: #1a1a2e; text-decoration: none; font-weight: 500; border-bottom: 3px solid #4361ee; padding-bottom: 4px;">Мои
+                группы</a>
+            <a href="#" style="color: #1a1a2e; text-decoration: none; font-weight: 500;">Профиль</a>
+        </nav>
+        <div style="margin-left: auto; display: flex; gap: 1rem;">
+            <i class="fas fa-bell" style="color: #5f6c84; font-size: 1.2rem;"></i>
+            <div style="background: #b8c6ff; border-radius: 30px; padding: 0.3rem 0.8rem; color: #16213e;">Д. Шурыгина
+            </div>
+        </div>
+    </header>
+</div>
+
+<main class="main-content">
+    <div class="groups-layout">
+        <!-- ЛЕВАЯ ПАНЕЛЬ: СПИСОК ГРУПП + КНОПКА СОЗДАНИЯ -->
+        <div class="groups-sidebar" id="groupSidebar">
+            <!-- Кнопка "+" (создать группу) -->
+            <div class="group-card create-group-btn" id="createGroupBtn">
+                <i class="fas fa-plus-circle"></i>
+                <span>Создать группу</span>
+            </div>
+            <!-- Динамический список групп будет подставлен сюда через JS (заглушки) -->
+            <div id="userGroupList"></div>
+        </div>
+
+        <!-- ПРАВАЯ ОБЛАСТЬ: информация о группе или пустое/дефолтное состояние -->
+        <div class="group-info-area" id="groupInfoArea">
+            <!-- Заглушка: по умолчанию, если групп нет ИЛИ группа не выбрана -->
+            <div id="emptyGroupsState" class="empty-state">
+                <i class="fas fa-users-slash"></i>
+                <h2>У вас пока нет группы</h2>
+                <p>Вы можете создать новую группу или присоединиться к существующей.</p>
+                <div style="margin-top: 1.8rem; display: flex; gap: 1rem;">
+                    <button style="background: linear-gradient(45deg, #4361ee, #4cc9f0); border: none; color: white; padding: 0.8rem 2rem; border-radius: 40px; font-weight: 600; display: flex; gap: 0.6rem; align-items: center; border: none; cursor: pointer;"
+                            id="emptyCreateBtn">
+                        <i class="fas fa-plus"></i> Создать группу
+                    </button>
+                    <button style="background: white; border: 1.5px solid #cdd7ff; color: #1e293b; padding: 0.8rem 2rem; border-radius: 40px; font-weight: 600; display: flex; gap: 0.6rem; align-items: center; cursor: pointer;"
+                            id="emptyJoinBtn">
+                        <i class="fas fa-user-plus"></i> Присоединиться
+                    </button>
+                </div>
+            </div>
+
+            <!-- Динамическая информация о выбранной группе (изначально скрыта) -->
+            <div id="groupDetailView" style="display: none;">
+                <!-- шапка: аватар, название, кол-во участников -->
+                <div class="group-profile-header">
+                    <div class="group-avatar" id="groupAvatarIcon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="group-title-detail">
+                        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                            <h1 class="group-name-big" id="selectedGroupName">Фантасты XXI века</h1>
+
+                            <button id="inviteBtn" class="invite-btn">
+                                <i class="fas fa-user-plus"></i>
+                                Пригласить
+                            </button>
+                        </div>
+
+                        <div class="member-count">
+                            <i class="fas fa-user-group"></i>
+                            <span id="selectedGroupMembers">12 участников</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Книги группы: горизонтальная линия (список) -->
+                <div class="group-books-section">
+                    <!--                    <div class="section-label">-->
+                    <!--                        <i class="fas fa-book-open" style="color: #4361ee;"></i> Книги для обсуждения-->
+                    <!--                    </div>-->
+                    <div class="book-strip" id="groupBooksContainer">
+                        <!-- генерация через JS (заглушки) -->
+                    </div>
+                </div>
+
+                <!-- ЧАт группы (вертикальный) -->
+                <div class="chat-container">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                        <div class="section-label" style="margin-bottom: 0;"><i class="fas fa-comments"
+                                                                                style="color: #4cc9f0;"></i> Чат группы
+                        </div>
+                        <!--                        <span style="color: #6b7c93; font-size: 0.9rem;"><i class="fas fa-circle" style="color: #35b86b; font-size: 0.6rem;"></i> 8 участников онлайн</span>-->
+                    </div>
+                    <div class="chat-messages" id="chatMessagesContainer">
+                        <!-- загрузка чата через JS (заглушки) -->
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" class="chat-input" placeholder="Напишите сообщение..." id="chatInputField">
+                        <button class="send-btn" id="sendMessageBtn"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                    <p style="font-size: 0.8rem; color: #8899aa; margin-top: 0.5rem; margin-bottom: 0;"><i
+                            class="fas fa-lock"></i> Сообщения видны только участникам</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Контекстное меню выбора цвета (появляется при ПКМ на плашке) -->
+<div id="colorContextMenu" class="color-picker-context">
+    <div class="color-option" style="background: #4361ee;" data-color="#4361ee" data-border-color="#4361ee"></div>
+    <div class="color-option" style="background: #e63946;" data-color="#e63946" data-border-color="#e63946"></div>
+    <div class="color-option" style="background: #2a9d8f;" data-color="#2a9d8f" data-border-color="#2a9d8f"></div>
+    <div class="color-option" style="background: #fb8500;" data-color="#fb8500" data-border-color="#fb8500"></div>
+    <div class="color-option" style="background: #9c89b8;" data-color="#9c89b8" data-border-color="#9c89b8"></div>
+    <div class="color-option" style="background: #f4a261;" data-color="#f4a261" data-border-color="#f4a261"></div>
+    <div class="color-option" style="background: #1e6091;" data-color="#1e6091" data-border-color="#1e6091"></div>
+    <div class="color-option" style="background: #ba2d0b;" data-color="#ba2d0b" data-border-color="#ba2d0b"></div>
+</div>
+
+<!-- footer подстановка как в примере (заглушка) -->
+<div th:replace="fragments/header :: footer"
+     style="margin-top: 2rem; border-top: 1px solid #e2e8f0; padding: 1.8rem; text-align: center; color: #6b7c93;">
+    © 2025 Bookshelf — виртуальная библиотека для книжных клубов
+</div>
+
+<script th:inline="javascript">
+    (function () {
+        "use strict";
+
+        // ---------- ЗАГЛУШКИ-ДАННЫЕ (имитация) ----------
+        const mockGroups = /*[[${groups}]]*/ []
+        /*[
+            { id: 'g1', name: 'Фантасты XXI', members: 12, color: '#4361ee', avatarIcon: 'fas fa-rocket' },
+            { id: 'g2', name: 'Нон-фикшн клуб', members: 8, color: '#2a9d8f', avatarIcon: 'fas fa-flask' },
+            { id: 'g3', name: 'Классика у камина', members: 15, color: '#9c89b8', avatarIcon: 'fas fa-crown' },
+            { id: 'g4', name: 'Детективный синдикат', members: 21, color: '#e63946', avatarIcon: 'fas fa-magnifying-glass' }
+        ];*/
+
+        // книги для групп (заглушки)
+        const groupBooksMock = /*[[${books}]]*/ {}
+        //     {
+        //     'g1': [
+        //         { title: 'Гиперион', coverIcon: 'fa-solid fa-robot' },
+        //         { title: 'Дюна', coverIcon: 'fa-solid fa-planet-ringed' },
+        //         { title: 'Нейромант', coverIcon: 'fa-solid fa-chip' },
+        //         { title: 'Солярис', coverIcon: 'fa-solid fa-water' }
+        //     ],
+        //     'g2': [
+        //         { title: 'Sapiens', coverIcon: 'fa-solid fa-dna' },
+        //         { title: 'Психология влияния', coverIcon: 'fa-solid fa-brain' },
+        //         { title: 'Ген', coverIcon: 'fa-solid fa-flask' }
+        //     ],
+        //     'g3': [
+        //         { title: 'Анна Каренина', coverIcon: 'fa-solid fa-feather' },
+        //         { title: 'Преступление и наказание', coverIcon: 'fa-solid fa-mask' },
+        //         { title: 'Мастер и Маргарита', coverIcon: 'fa-solid fa-cat' }
+        //     ],
+        //     'g4': [
+        //         { title: 'Убийство в Восточном экспрессе', coverIcon: 'fa-solid fa-train' },
+        //         { title: 'Шерлок Холмс', coverIcon: 'fa-solid fa-pipe' },
+        //         { title: 'Имя розы', coverIcon: 'fa-solid fa-book-skull' }
+        //     ]
+        // };
+
+        // сообщения чата (заглушки)
+        const chatMessagesMock = /*[[${chats}]]*/ {}
+        //     {
+        //     'g1': [
+        //         { author: 'Анна', text: 'Как вам первые главы?', avatar: 'А' },
+        //         { author: 'Игорь', text: 'Очень атмосферно, жду развязки', avatar: 'И' }
+        //     ],
+        //     'g2': [
+        //         { author: 'Мария', text: 'Дочитала главу про эволюцию — мощно', avatar: 'М' },
+        //         { author: 'Павел', text: 'Давайте встретимся в пятницу?', avatar: 'П' }
+        //     ],
+        //     'g3': [
+        //         { author: 'София', text: 'Не могу пробиться через "Войну и мир"', avatar: 'С' },
+        //         { author: 'Дмитрий', text: 'Начните с рассказов Чехова', avatar: 'Д' }
+        //     ],
+        //     'g4': [
+        //         { author: 'Елена', text: 'Кто подозревал дворецкого? спойлер', avatar: 'Е' },
+        //         { author: 'Кирилл', text: 'Классика жанра)', avatar: 'К' }
+        //     ]
+        // };
+
+        const user = /*[[${user}]]*/ {}
+
+        // ---------- Состояние приложения ----------
+        let currentGroups = [...mockGroups];            // имеющиеся группы
+        let activeGroupId = null;                      // выбранная группа
+        let contextMenuGroupId = null;                 // для правого клика
+        const colorPalette = ['#4361ee', '#e63946', '#2a9d8f', '#fb8500', '#9c89b8', '#f4a261', '#1e6091', '#ba2d0b'];
+
+        // ---------- DOM элементы ----------
+        const groupListEl = document.getElementById('userGroupList');
+        const emptyStateEl = document.getElementById('emptyGroupsState');
+        const groupDetailEl = document.getElementById('groupDetailView');
+        const contextMenu = document.getElementById('colorContextMenu');
+        const groupSidebar = document.getElementById('groupSidebar');
+        const createBtn = document.getElementById('createGroupBtn');
+        const emptyCreateBtn = document.getElementById('emptyCreateBtn');
+        const emptyJoinBtn = document.getElementById('emptyJoinBtn');
+
+        // ---------- Функции отрисовки ----------
+        function renderGroupList() {
+            if (!groupListEl) return;
+            // отображаем список плашек (group-card) включая активное состояние
+            let html = '';
+            currentGroups.forEach(group => {
+                const activeClass = (activeGroupId === group.id) ? 'active-group' : '';
+                // цвет левой границы задаем инлайн-стилем, либо дефолтный
+                const borderColor = group.color || '#4361ee';
+                html += `<div class="group-card ${activeClass}"
+                        data-group-id="${group.id}"
+                        data-group-color="${borderColor}"
+                        style="border-left-color: ${borderColor};">
+                    <i class="${group.avatarIcon || 'fas fa-user-group'}"></i>
+                    <span class="group-name" data-group-id="${group.id}">
+                        ${group.name}
+                    </span>
+                </div>`;
+            });
+            groupListEl.innerHTML = html;
+
+            // прикрепить слушатели на плашки (клик, пкм)
+            attachGroupEventListeners();
+        }
+
+        function attachGroupEventListeners() {
+            document.querySelectorAll('.group-card[data-group-id]').forEach(card => {
+                // левый клик – показать информацию о группе
+                card.removeEventListener('click', groupClickHandler);
+                card.addEventListener('click', groupClickHandler);
+
+                // правый клик – контекстное меню
+                card.removeEventListener('contextmenu', contextMenuHandler);
+                card.addEventListener('contextmenu', contextMenuHandler);
+
+                card.addEventListener('dblclick', startRenameHandler);
+            });
+        }
+
+        function renameGroup(event, groupId, currentName) {
+            event.stopPropagation();
+
+            const newName = prompt("Новое название группы:", currentName);
+
+            if (!newName || newName === currentName) return;
+        }
+
+        function groupClickHandler(e) {
+            e.preventDefault?.();
+            const groupId = +this.dataset.groupId;
+            if (!groupId) return;
+            activeGroupId = groupId;
+            // обновить активный класс
+            renderGroupList();
+            // отобразить детальную информацию о группе
+            showGroupDetails(groupId);
+        }
+
+        function contextMenuHandler(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const groupId = this.dataset.groupId;
+            if (!groupId) return;
+            contextMenuGroupId = groupId;
+
+            // позиционировать меню у курсора
+            contextMenu.style.left = e.pageX + 'px';
+            contextMenu.style.top = e.pageY + 'px';
+            contextMenu.style.display = 'grid';
+
+            // убрать позже при клике вне
+        }
+
+        function startRenameHandler(e) {
+            e.stopPropagation();
+
+            const nameEl = e.target.closest('.group-name');
+            if (!nameEl) return; // кликнули не по тексту — выходим
+
+            const groupId = nameEl.dataset.groupId;
+            const oldName = nameEl.innerText;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = oldName;
+            input.className = 'rename-input';
+
+            nameEl.replaceWith(input);
+
+            setTimeout(() => { // 👈 важно (иначе иногда не фокусится)
+                input.focus();
+                input.select();
+            });
+
+            function finishRename(save) {
+                const newName = input.value.trim();
+
+                const span = document.createElement('span');
+                span.className = 'group-name';
+                span.dataset.groupId = groupId;
+                span.innerText = save && newName ? newName : oldName;
+
+                input.replaceWith(span);
+
+                if (save && newName && newName !== oldName) {
+                    applyRename(groupId, newName);
+                }
+            }
+
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') finishRename(true);
+                if (e.key === 'Escape') finishRename(false);
+            });
+
+            input.addEventListener('blur', () => finishRename(true));
+        }
+
+        function applyRename(groupId, newName) {
+            const group = currentGroups.find(g => g.id == groupId);
+            if (!group) return;
+
+            group.name = newName;
+
+            // если открыта эта группа — обновим справа
+            if (activeGroupId == groupId) {
+                document.getElementById('selectedGroupName').innerText = newName;
+            }
+
+            // 🔥 отправка на сервер
+            fetch("/user/groups/rename", {
+                method: "POST",
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]')?.content || ''
+                },
+                body: JSON.stringify({
+                    groupId: groupId,
+                    name: newName
+                })
+            }).catch(() => {
+                console.error("Ошибка переименования");
+            });
+        }
+
+        // Смена цвета плашки через контекстное меню
+        function initColorContext() {
+            const colorOptions = document.querySelectorAll('.color-option');
+            colorOptions.forEach(opt => {
+                opt.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    const newColor = this.dataset.color;
+                    if (contextMenuGroupId) {
+                        // найти группу и обновить цвет
+                        const group = currentGroups.find(g => g.id === contextMenuGroupId);
+                        if (group) {
+                            group.color = newColor;
+                            // перерисовать список, сохранив активную группу
+                            renderGroupList();
+                            // если эта группа активна, обновить ее отображение (но необязательно)
+                        }
+                    }
+                    contextMenu.style.display = 'none';
+                    contextMenuGroupId = null;
+                });
+            });
+        }
+
+        // отображение детальной информации о группе
+        function showGroupDetails(groupId) {
+            const group = currentGroups.find(g => g.id === groupId);
+            if (!group) return;
+
+            // скрываем пустое состояние, показываем деталку
+            emptyStateEl.style.display = 'none';
+            groupDetailEl.style.display = 'block';
+
+            // заполняем шапку
+            document.getElementById('selectedGroupName').innerText = group.name;
+            const digit = group.members % 10;
+            document.getElementById('selectedGroupMembers').innerText = group.members + ' участник' + (digit === 1 ? '' :
+                digit >= 2 && digit <= 4 ? 'а' : 'ов');
+            // аватарка (иконка)
+            const avatarIconEl = document.querySelector('#groupAvatarIcon i');
+            if (avatarIconEl) {
+                avatarIconEl.className = group.avatarIcon + ' fa-fw';
+            }
+
+            // книги группы
+            const bookContainer = document.getElementById('groupBooksContainer');
+            const books = groupBooksMock[group.id] || [];
+            let bookHtml = '';
+            // books.forEach(b => {
+            //     bookHtml += `<div class="book-mini-card">
+            //                     <div class="book-mini-cover">
+            //                         <i class="fas ${b.coverIcon}"></i>
+            //                     </div>
+            //                     <div class="book-mini-title">${b.title}</div>
+            //                 </div>`;
+            // });
+            if (books.length === 0) bookHtml = '<p style="color: #6c7a89;">В этой группе пока нет книг</p>';
+            bookContainer.innerHTML = bookHtml;
+
+            // чат группы
+            const chatContainer = document.getElementById('chatMessagesContainer');
+            const messages = chatMessagesMock[group.id] || [{
+                author: 'Бот',
+                text: 'Этот чат не работает!',
+                avatar: 'Б'
+            }];
+            let chatHtml = '';
+            messages.forEach(m => {
+                chatHtml += `<div class="message-item">
+                                <div class="message-avatar">${m.avatar || m.author.charAt(0)}</div>
+                                <div class="message-bubble">
+                                    <div class="message-author">${m.author}</div>
+                                    <p class="message-text">${m.text}</p>
+                                </div>
+                            </div>`;
+            });
+            chatContainer.innerHTML = chatHtml;
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            // кнопка отправки чата (заглушка)
+            const sendBtn = document.getElementById('sendMessageBtn');
+            const chatInput = document.getElementById('chatInputField');
+            sendBtn.replaceWith(sendBtn.cloneNode(true)); // убираем старых слушателей
+            function sendMessage() {
+                const input = chatInput;
+                if (input.value.trim() === '' || !activeGroupId) return;
+
+                // добавляем сообщение в mock
+                if (!chatMessagesMock[activeGroupId]) chatMessagesMock[activeGroupId] = [];
+                chatMessagesMock[activeGroupId].push({
+                    author: user.username || 'Вы',
+                    text: input.value,
+                    avatar: user.username ? user.username[0] : 'В'
+                });
+
+                // отправка на сервер
+                fetch("/user/groups", {
+                    method: "POST",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]')?.content || ''
+                    },
+                    body: JSON.stringify({
+                        text: input.value,
+                        groupId: activeGroupId
+                    })
+                }).catch(() => console.error("Ошибка отправки сообщения"));
+
+                input.value = '';
+                updateChat(chatMessagesMock[activeGroupId]);
+                chatInput.focus();
+            }
+
+            // кнопка отправки
+            sendBtn.addEventListener('click', sendMessage);
+
+            // обработчик Enter
+            chatInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault(); // чтобы не добавлялся перенос строки
+                    sendMessage();
+                }
+            });
+        }
+
+        // функция проверки: есть ли группы?
+        function toggleEmptyState() {
+            if (currentGroups.length === 0) {
+                // нет групп — показываем пустышку, скрываем детальный вид
+                emptyStateEl.style.display = 'flex';
+                groupDetailEl.style.display = 'none';
+                activeGroupId = null;
+            } else {
+                // группы есть — показываем либо первую группу, либо активную
+                if (!activeGroupId) {
+                    activeGroupId = currentGroups[0].id;
+                }
+                renderGroupList();
+                showGroupDetails(activeGroupId);
+                emptyStateEl.style.display = 'none';
+                groupDetailEl.style.display = 'block';
+            }
+        }
+
+        // обработчик создания новой группы (имитация)
+        function handleCreateGroup() {
+            const newId = (currentGroups.length + 5);
+            const newGroup = {
+                id: newId,
+                name: 'Новый кружок',
+                members: 1,
+                color: '#4361ee',
+                avatarIcon: 'fas fa-book'
+            };
+            currentGroups.push(newGroup);
+            // добавим пустые заглушки для книг/чата
+            groupBooksMock[newId] = [{title: 'Первая книга', coverIcon: 'fa-solid fa-book'}];
+            chatMessagesMock[newId] = [{author: user.username, text: 'Группа создана!', avatar: 'В'}];
+
+            activeGroupId = newId;
+
+            fetch("/user/groups/new", {
+                method: "POST",
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]')?.content || ''
+                },
+            }).then(() => {
+                location.reload();
+            });
+
+            toggleEmptyState();
+            renderGroupList();
+            showGroupDetails(newId);
+        }
+
+        // ---------- Инициализация ----------
+        function init() {
+            // рендерим список групп (изначально их 4, есть группы)
+            renderGroupList();
+
+            // Если нет групп по условию (сейчас есть), но для проверки: используем заглушки
+            if (currentGroups.length > 0) {
+                activeGroupId = currentGroups[0].id;
+                showGroupDetails(activeGroupId);
+                emptyStateEl.style.display = 'none';
+                groupDetailEl.style.display = 'block';
+            } else {
+                // на случай если обнулить (для проверки, но мы не обнуляем, все ок)
+                toggleEmptyState();
+            }
+
+            // слушатели на кнопку "+"
+            if (createBtn) {
+                createBtn.addEventListener('click', handleCreateGroup);
+            }
+            if (emptyCreateBtn) {
+                emptyCreateBtn.addEventListener('click', handleCreateGroup);
+            }
+            if (emptyJoinBtn) {
+                emptyJoinBtn.addEventListener('click', function () {
+                    alert('Функция «Присоединиться» находится в разработке. Вы можете создать свою группу.');
+                });
+            }
+
+            // контекстное меню
+            initColorContext();
+            // закрыть контекстное меню при клике вне
+            document.addEventListener('click', function (e) {
+                if (!contextMenu.contains(e.target)) {
+                    contextMenu.style.display = 'none';
+                }
+            });
+
+            document.getElementById('selectedGroupName')
+                ?.addEventListener('dblclick', startRenameFromHeader);
+
+            document.getElementById('inviteBtn')?.addEventListener('click', handleInviteClick);
+            // добавление класса активности на кнопки
+        }
+
+        function handleInviteClick() {
+            if (!activeGroupId) return;
+
+            fetch(`/user/groups/${activeGroupId}/invite-link`, {
+                method: "GET",
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]')?.content || ''
+                }
+            })
+                .then(res => res.text())
+                .then(link => {
+                    copyToClipboard(link);
+                    showCopySuccess();
+                })
+                .catch(() => {
+                    alert("Не удалось получить ссылку");
+                });
+        }
+
+        function showCopySuccess() {
+            const toast = document.getElementById('copyToast');
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateY(0)';
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+            }, 2000);
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).catch(() => {
+                // fallback для старых браузеров
+                const input = document.createElement("input");
+                input.value = text;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand("copy");
+                document.body.removeChild(input);
+            });
+        }
+
+        function startRenameFromHeader(e) {
+            const titleEl = e.target;
+            const groupId = activeGroupId;
+            const oldName = titleEl.innerText;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = oldName;
+            input.className = 'rename-input';
+            input.style.fontSize = '2.2rem';
+            input.style.fontWeight = '700';
+
+            titleEl.replaceWith(input);
+
+            setTimeout(() => {
+                input.focus();
+                input.select();
+            });
+
+            function finishRename(save) {
+                const newName = input.value.trim();
+
+                const h1 = document.createElement('h1');
+                h1.className = 'group-name-big';
+                h1.id = 'selectedGroupName';
+                h1.innerText = save && newName ? newName : oldName;
+
+                input.replaceWith(h1);
+
+                // 🔁 заново вешаем обработчик (ВАЖНО)
+                h1.addEventListener('dblclick', startRenameFromHeader);
+
+                if (save && newName && newName !== oldName) {
+                    applyRename(groupId, newName);
+                    renderGroupList(); // чтобы обновился список слева
+                }
+            }
+
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') finishRename(true);
+                if (e.key === 'Escape') finishRename(false);
+            });
+
+            input.addEventListener('blur', () => finishRename(true));
+        }
+
+        init();
+
+        setInterval(() => {
+            if (!activeGroupId) return;
+
+            fetch(`/user/groups/${activeGroupId}/messages`)
+                .then(res => res.json())
+                .then(updateChat)
+                .catch(() => console.error("Ошибка обновления чата"));
+        }, 2000);
+
+        // экспорт (не требуется)
+    })();
+
+    function updateChat(messages) {
+        const chatContainer = document.getElementById('chatMessagesContainer');
+        if (!chatContainer) return;
+
+        let chatHtml = '';
+
+        messages.forEach(m => {
+            chatHtml += `
+            <div class="message-item">
+                <div class="message-avatar">${m.avatar || m.author.charAt(0)}</div>
+                <div class="message-bubble">
+                    <div class="message-author">${m.author}</div>
+                    <p class="message-text">${m.text}</p>
+                </div>
+            </div>
+        `;
+        });
+
+        chatContainer.innerHTML = chatHtml;
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+</script>
+<div id="copyToast" style="
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: #1e293b;
+    color: white;
+    padding: 0.8rem 1.4rem;
+    border-radius: 12px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: 0.3s;
+    z-index: 9999;
+">
+    Ссылка скопирована!
+</div>
+<meta name="_csrf" th:content="${_csrf.token}">
+<meta name="_csrf_header" th:content="${_csrf.headerName}">
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

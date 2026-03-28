@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookshelf - Ваша цифровая библиотека</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<header class="header">
+    <div class="header-container">
+        <div class="logo">
+            <a th:href="@{/}" class="logo-link">
+                <i class="fas fa-book"></i>
+                <span class="logo-text">Bookshelf</span>
+            </a>
+        </div>
+
+        <div class="search-container">
+            <form th:action="@{/}" method="get" class="search-form">
+                <input type="text"
+                       name="search"
+                       th:value="${searchQuery}"
+                       placeholder="Найти книгу или пользователя..."
+                       class="search-input">
+                <button type="submit" class="search-btn">
+                    <i class="fas fa-search"></i>
+                </button>
+            </form>
+        </div>
+
+        <div class="user-menu">
+            <div class="dropdown">
+                <button class="dropdown-toggle">
+
+                    <span sec:authorize="isAuthenticated()" class="username"><span
+                            sec:authentication="name"></span></span>
+
+                    <span sec:authorize="isAnonymous()" class="username">Гость</span>
+
+
+<!--                    <span class="username">Гость</span>-->
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <a sec:authorize="isAuthenticated()" th:href="@{/user/profile}" class="dropdown-item">
+                        <i class="fas fa-user"></i> Аккаунт пользователя
+                    </a>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/user/settings}" class="dropdown-item">
+                        <i class="fas fa-cog"></i> Настройки аккаунта
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/user/groups}" class="dropdown-item">
+                        <i class="fas fa-users"></i> Группы пользователя
+                    </a>
+                    <a sec:authorize="isAnonymous()" th:href="@{/login}" class="dropdown-item">
+                        <i class="fas fa-sign-in-alt"></i> Вход в аккаунт
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="main-content">
+    <div th:insert="this :: content">Контент будет здесь</div>
+</main>
+
+<footer class="footer">
+    <div class="footer-container">
+        <p>Цифровая платформа для литературных сообществ</p>
+    </div>
+</footer>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

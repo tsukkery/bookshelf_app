@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${book.title + ' - ' + book.author + ' - Bookshelf'}">Книга - Bookshelf</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .book-details-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .book-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #eee;
+        }
+
+        .book-title {
+            font-size: 2.5rem;
+            color: #1a1a2e;
+            margin: 0 0 0.5rem 0;
+            line-height: 1.2;
+        }
+
+        .book-author {
+            font-size: 1.5rem;
+            color: #666;
+            margin: 0;
+            font-weight: 400;
+        }
+
+        .book-status-section {
+            margin-bottom: 2rem;
+            background: #f8f9fa;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .status-label {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .status-select {
+            padding: 0.5rem 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            min-width: 160px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .status-select:focus {
+            outline: none;
+            border-color: #4361ee;
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+
+        .book-main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (max-width: 900px) {
+            .book-main-content {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .book-cover-section {
+                text-align: center;
+            }
+        }
+
+        .book-cover {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            margin-bottom: 1.5rem;
+        }
+
+        .book-cover img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .cover-placeholder {
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 4rem;
+        }
+
+        .book-genres {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .genre-tag {
+            background: linear-gradient(45deg, #4361ee, #4cc9f0);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .book-description {
+            line-height: 1.7;
+            font-size: 1.1rem;
+            color: #444;
+        }
+
+        .description-title {
+            font-size: 1.5rem;
+            color: #1a1a2e;
+            margin: 0 0 1rem 0;
+        }
+
+        .book-rating-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 2rem;
+        }
+
+        .rating-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .rating-title {
+            font-size: 1.3rem;
+            color: #1a1a2e;
+            margin: 0;
+        }
+
+        .average-rating {
+            font-size: 1.1rem;
+            color: #666;
+        }
+
+        .average-rating span {
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+
+        .stars-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .user-stars {
+            display: flex;
+            gap: 0.2rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .user-stars .star {
+            color: #ddd;
+            transition: color 0.2s;
+        }
+
+        .user-stars .star:hover,
+        .user-stars .star.hovered {
+            color: #ffc107;
+        }
+
+        .user-stars .star.selected {
+            color: #ffc107;
+        }
+
+        .rating-count {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .review-form {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 2rem;
+        }
+
+        .review-form h3 {
+            margin: 0 0 1.5rem 0;
+            color: #1a1a2e;
+            font-size: 1.3rem;
+        }
+
+        .review-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            margin-bottom: 1rem;
+            transition: all 0.3s;
+        }
+
+        .review-textarea:focus {
+            outline: none;
+            border-color: #4361ee;
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+
+        .review-submit-btn {
+            background: linear-gradient(45deg, #4361ee, #4cc9f0);
+            color: white;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .review-submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.3);
+        }
+
+        .reviews-list {
+            margin-top: 3rem;
+        }
+
+        .reviews-title {
+            font-size: 1.8rem;
+            color: #1a1a2e;
+            margin: 0 0 1.5rem 0;
+        }
+
+        .review-item {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .review-author {
+            font-weight: 600;
+            color: #1a1a2e;
+            font-size: 1.1rem;
+        }
+
+        .review-date {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .review-rating {
+            display: flex;
+            gap: 0.2rem;
+            margin: 0.5rem 0;
+        }
+
+        .review-rating i {
+            color: #ffc107;
+            font-size: 0.9rem;
+        }
+
+        .review-content {
+            line-height: 1.6;
+            color: #444;
+            white-space: pre-line;
+        }
+
+        .empty-reviews {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+
+        .empty-reviews i {
+            font-size: 3rem;
+            color: #ddd;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="main-content">
+    <div class="book-details-container">
+        <div class="book-header">
+            <h1 class="book-title" th:text="${book.title}">Название книги</h1>
+            <p class="book-author" th:text="${book.author}">Автор книги</p>
+        </div>
+
+<!--        <div class="book-status-section">-->
+<!--            <span class="status-label">Добавить книгу в список...</span>-->
+<!--            <select class="status-select"-->
+<!--                    th:onchange="'updateReadingStatus(this, ' + ${book.id} + ')'">-->
+<!--                <option value="">Выберите список</option>-->
+<!--                <option value="PLANNED">В планах</option>-->
+<!--                <option value="READING">Читаю</option>-->
+<!--                <option value="FINISHED">Прочитано</option>-->
+<!--                <option value="DROPPED">Брошено</option>-->
+<!--            </select>-->
+<!--        </div>-->
+
+        <div class="book-main-content">
+            <div class="book-cover-section">
+                <div class="book-cover">
+                    <div th:if="${book.coverImage}" class="cover-image">
+                        <img th:src="${book.coverImage}" alt="Обложка книги">
+                    </div>
+                    <div th:unless="${book.coverImage}" class="cover-placeholder">
+                        <i class="fas fa-book"></i>
+                    </div>
+                </div>
+
+                <div class="book-genres" th:if="${book.genres}">
+                        <span th:each="genre : ${#strings.arraySplit(book.genres, ',')}"
+                              class="genre-tag" th:text="${genre.trim()}">Жанр</span>
+                </div>
+            </div>
+
+            <div class="book-description-section">
+                <h3 class="description-title">О книге</h3>
+                <div class="book-description" th:text="${book.description}">
+                    Описание книги будет здесь. Это может быть краткая аннотация,
+                    сюжетная линия или интересные факты о произведении.
+                </div>
+            </div>
+        </div>
+
+        <div class="book-rating-section">
+            <div class="rating-header">
+                <h3 class="rating-title">Оцените книгу</h3>
+                <div class="average-rating">
+                    Средняя оценка:
+                    <span th:text="${#numbers.formatDecimal(book.averageRating, 1, 1)}">4.5</span>
+                    (<span th:text="${book.getReviewCount}">128</span> оценок)
+                </div>
+            </div>
+
+            <div class="stars-container">
+                <div class="user-stars" id="userRatingStars">
+                    <i class="fas fa-star star" data-value="1"></i>
+                    <i class="fas fa-star star" data-value="2"></i>
+                    <i class="fas fa-star star" data-value="3"></i>
+                    <i class="fas fa-star star" data-value="4"></i>
+                    <i class="fas fa-star star" data-value="5"></i>
+                </div>
+                <span class="rating-count" id="selectedRatingText">Нажмите на звезду для оценки</span>
+            </div>
+
+            <div class="average-stars">
+                <div class="stars">
+                    <i class="fas fa-star" th:each="i : ${#numbers.sequence(1, 5)}"
+                       th:class="${i <= book.averageRating ? 'star-filled' : 'star-empty'}"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="review-form">
+            <h3>Написать рецензию</h3>
+            <form id="reviewForm">
+                    <textarea class="review-textarea"
+                              placeholder="Поделитесь своими впечатлениями о книге..."
+                              id="reviewContent"></textarea>
+                <button type="button" class="review-submit-btn"
+                        th:onclick="'submitReview(' + ${book.id} + ')'">
+                    Опубликовать рецензию
+                </button>
+            </form>
+        </div>
+
+        <div class="reviews-list">
+            <h3 class="reviews-title">Рецензии читателей</h3>
+
+            <div th:if="${not #lists.isEmpty(reviews)}">
+                <div class="review-item" th:each="review : ${reviews}">
+                    <div class="review-header">
+                        <div>
+                            <div class="review-author" th:text="${review.getUser}">Имя пользователя</div>
+                            <div class="review-date" th:text="${review.date}">01.01.2024</div>
+                        </div>
+                        <div class="review-rating">
+                            <i class="fas fa-star" th:each="i : ${#numbers.sequence(1, review.rating)}"></i>
+                        </div>
+                    </div>
+                    <div class="review-content" th:text="${review.content}">
+                        Текст рецензии будет здесь. Пользователи делятся своими впечатлениями,
+                        анализируют сюжет, персонажей и стиль автора.
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(reviews)}" class="empty-reviews">
+                <i class="fas fa-comment-alt"></i>
+                <h3>Пока нет рецензий</h3>
+                <p>Будьте первым, кто поделится своим мнением об этой книге!</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="fragments/header :: footer"></div>
+<meta name="_csrf" th:content="${_csrf.token}">
+<meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+<script>
+    let selectedRating = 0;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const stars = document.querySelectorAll('#userRatingStars .star');
+
+        stars.forEach(star => {
+            star.addEventListener('mouseover', function () {
+                const value = parseInt(this.getAttribute('data-value'));
+                highlightStars(value);
+            });
+
+            star.addEventListener('mouseout', function () {
+                highlightStars(selectedRating);
+            });
+
+            star.addEventListener('click', function () {
+                selectedRating = parseInt(this.getAttribute('data-value'));
+                updateRatingText();
+                highlightStars(selectedRating);
+            });
+        });
+    });
+
+    function highlightStars(count) {
+        const stars = document.querySelectorAll('#userRatingStars .star');
+        stars.forEach((star, index) => {
+            if (index < count) {
+                star.classList.add('hovered');
+                star.classList.remove('selected');
+            } else {
+                star.classList.remove('hovered');
+            }
+
+            if (index < selectedRating) {
+                star.classList.add('selected');
+            }
+        });
+    }
+
+    function updateRatingText() {
+        const textElement = document.getElementById('selectedRatingText');
+        if (selectedRating > 0) {
+            textElement.textContent = `Ваша оценка: ${selectedRating} из 5`;
+        } else {
+            textElement.textContent = 'Нажмите на звезду для оценки';
+        }
+    }
+
+    // function updateReadingStatus(selectElement, bookId) {
+    //     const status = selectElement.value;
+    //     if (!status) return;
+    //
+    //
+    //     fetch("/reading-status", {
+    //         method: "POST",
+    //         headers: {
+    //             "Content-Type": "application/json",
+    //             'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]')?.content || ''
+    //         },
+    //         body: JSON.stringify({
+    //             bookId: bookId,
+    //             listId: status
+    //         })
+    //     })
+    //         .then(response => {
+    //             if (!response.ok) {
+    //                 throw new Error("Ошибка сохранения");
+    //             }
+    //             return response.json();
+    //         })
+    //         .then(data => {
+    //             console.log("Сохранено");
+    //         })
+    //         .catch(error => {
+    //             console.error(error);
+    //             alert("Что-то пошло не так");
+    //         });
+    //
+    //     // const statusNames = {
+    //     //     'PLANNED': 'В планах',
+    //     //     'READING': 'Читаю',
+    //     //     'FINISHED': 'Прочитано',
+    //     //     'DROPPED': 'Брошено'
+    //     // };
+    //
+    //     // alert(`Книга добавлена в список "${statusNames[status]}"!`);
+    // }
+
+    function submitReview(bookId) {
+        const content = document.getElementById('reviewContent').value.trim();
+
+        if (!content) {
+            alert('Пожалуйста, напишите текст рецензии');
+            return;
+        }
+
+        if (selectedRating === 0) {
+            alert('Пожалуйста, оцените книгу');
+            return;
+        }
+
+        const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+
+        const params = new URLSearchParams();
+        params.append("content", content);
+        params.append("rating", selectedRating);
+
+        fetch(window.location.pathname + "/review", {
+            method: "POST",
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: params.toString()
+        })
+            .then(r => {
+                if (!r.ok) throw new Error();
+                alert('Рецензия опубликована! Спасибо за ваш отзыв.');
+                document.getElementById('reviewContent').value = '';
+                selectedRating = 0;
+                updateRatingText();
+                highlightStars(0);
+            });
+    }
+</script>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>
